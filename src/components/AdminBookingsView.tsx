@@ -22,6 +22,7 @@ import {
   updateBookingStatusAsAdmin,
 } from '../lib/bookingsStore';
 import type { LessonBooking } from '../types/booking';
+import { AuthErrorBanner } from './AuthErrorBanner';
 import { StudentStoriesUploader } from './StudentStoriesUploader';
 
 interface AdminBookingsViewProps {
@@ -37,7 +38,7 @@ export const AdminBookingsView: React.FC<AdminBookingsViewProps> = ({
   onBookingsMutated,
   onStoriesMutated,
 }) => {
-  const { user, authReady, isAdmin, signInWithGoogle, signOutUser } = useAuth();
+  const { user, authReady, signingIn, isAdmin, signInWithGoogle, signOutUser } = useAuth();
   const [section, setSection] = useState<'bookings' | 'stories'>(initialSection);
   const [bookings, setBookings] = useState<LessonBooking[]>([]);
   const [loading, setLoading] = useState(false);
@@ -124,12 +125,18 @@ export const AdminBookingsView: React.FC<AdminBookingsViewProps> = ({
               Sign in with your FisaDrive Google account (`fisadrive@gmail.com`) to manage lesson
               bookings or upload student pass photos and comments.
             </p>
+            <AuthErrorBanner className="mb-5 text-left" />
             <button
               type="button"
+              disabled={signingIn}
               onClick={() => void signInWithGoogle()}
-              className="inline-flex items-center gap-2 bg-amber hover:bg-amber-dark text-charcoal font-display font-semibold uppercase tracking-wider text-sm px-6 py-3 rounded-sm cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 bg-amber hover:bg-amber-dark text-charcoal font-display font-semibold uppercase tracking-wider text-sm px-6 py-3 rounded-sm cursor-pointer disabled:opacity-60"
             >
-              <LogIn className="w-4 h-4" />
+              {signingIn ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <LogIn className="w-4 h-4" />
+              )}
               <span>Sign in with Google</span>
             </button>
           </div>

@@ -31,6 +31,7 @@ import {
   minutesToTimeString,
   timeStringToMinutes,
 } from '../lib/bookingsStore';
+import { AuthErrorBanner } from './AuthErrorBanner';
 import type {
   ExperienceLevel,
   LessonBooking,
@@ -81,7 +82,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
     user,
     authReady,
     applicantProfile,
-    authError,
+    signingIn,
     signInWithGoogle,
     signOutUser,
     saveProfile,
@@ -108,7 +109,6 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState<LessonBooking | null>(null);
 
@@ -192,13 +192,8 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
   };
 
   const handleGoogleSignIn = async () => {
-    setSigningIn(true);
     setErrorMsg('');
-    try {
-      await signInWithGoogle();
-    } finally {
-      setSigningIn(false);
-    }
+    await signInWithGoogle();
   };
 
   const validateForm = (): boolean => {
@@ -496,14 +491,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
               </div>
             )}
 
-            {authError && (
-              <p
-                role="alert"
-                className="text-sm font-medium text-red-700 bg-red-50 border border-red-200 px-4 py-2.5 rounded-sm"
-              >
-                {authError}
-              </p>
-            )}
+            <AuthErrorBanner />
 
             {confirmedBooking ? (
               <div className="py-4 space-y-6">
@@ -1004,6 +992,8 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                   {form.phone} · {form.email}
                 </p>
               </div>
+
+              <AuthErrorBanner />
 
               <div className="flex gap-3 pt-2">
                 <button

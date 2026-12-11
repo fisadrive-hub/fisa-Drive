@@ -20,6 +20,7 @@ import {
   formatBookingTimeRange,
   formatReadableDate,
 } from '../lib/bookingsStore';
+import { AuthErrorBanner } from './AuthErrorBanner';
 import type {
   ExperienceLevel,
   LessonBooking,
@@ -44,6 +45,7 @@ export const MyBookingsView: React.FC<MyBookingsViewProps> = ({
     user,
     authReady,
     applicantProfile,
+    signingIn,
     isAdmin,
     signInWithGoogle,
     signOutUser,
@@ -169,12 +171,18 @@ export const MyBookingsView: React.FC<MyBookingsViewProps> = ({
               Sign in with the Google account you used to register with FisaDrive to view your
               profile, check confirmation status, or cancel a scheduled lesson.
             </p>
+            <AuthErrorBanner className="mb-5 text-left" />
             <button
               type="button"
+              disabled={signingIn}
               onClick={() => void signInWithGoogle()}
-              className="inline-flex items-center justify-center gap-2 bg-amber hover:bg-amber-dark text-charcoal font-display font-semibold uppercase tracking-wider text-sm px-6 py-3 rounded-sm cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 bg-amber hover:bg-amber-dark text-charcoal font-display font-semibold uppercase tracking-wider text-sm px-6 py-3 rounded-sm cursor-pointer disabled:opacity-60"
             >
-              <LogIn className="w-4 h-4" />
+              {signingIn ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <LogIn className="w-4 h-4" />
+              )}
               <span>Sign in with Google</span>
             </button>
           </div>
