@@ -1,23 +1,79 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronDown, MapPin, MessageCircle, Star } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Camera,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  MessageCircle,
+  Star,
+  X,
+} from 'lucide-react';
 import {
   COVERAGE_AREAS,
   FAQS,
+  STUDENT_PASS_GALLERY,
   TESTIMONIALS,
 } from '../data/fisadriveData';
+import { useAuth } from '../context/AuthContext';
 import { buildWhatsAppUrl } from '../lib/bookingsStore';
+import { fetchStudentStories } from '../lib/studentStoriesStore';
+import type { StudentStory } from '../types/booking';
+import { ResilientImage } from './ResilientImage';
 
 interface TestimonialsAreasFaqProps {
   onBookWithService: (serviceLabel: string) => void;
+  onOpenStudentUploader?: () => void;
+  storiesVersion?: number;
 }
 
 export const TestimonialsAreasFaq: React.FC<TestimonialsAreasFaqProps> = ({
   onBookWithService,
+  onOpenStudentUploader,
+  storiesVersion = 0,
 }) => {
+  const { isAdmin } = useAuth();
   const [transmission, setTransmission] = useState<'Manual' | 'Automatic'>('Manual');
   const [experience, setExperience] = useState<'complete' | 'some' | 'test-ready'>('complete');
   const [selectedCity, setSelectedCity] = useState<'All' | 'Sheffield' | 'Rotherham'>('All');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [uploadedStories, setUploadedStories] = useState<StudentStory[]>([]);
+  const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchStudentStories()
+      .then((list) => {
+        if (!cancelled) setUploadedStories(list);
+      })
+      .catch((err) => {
+        console.error('Could not load student stories:', err);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storiesVersion]);
+
+  useEffect(() => {
+    if (activePhotoIndex === null) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActivePhotoIndex(null);
+      } else if (event.key === 'ArrowRight') {
+        setActivePhotoIndex((prev) =>
+          prev === null ? null : (prev + 1) % STUDENT_PASS_GALLERY.length
+        );
+      } else if (event.key === 'ArrowLeft') {
+        setActivePhotoIndex((prev) =>
+          prev === null
+            ? null
+            : (prev - 1 + STUDENT_PASS_GALLERY.length) % STUDENT_PASS_GALLERY.length
+        );
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activePhotoIndex]);
 
   const estimate = useMemo(() => {
     const rate = transmission === 'Manual' ? 35 : 36;
@@ -46,7 +102,7 @@ export const TestimonialsAreasFaq: React.FC<TestimonialsAreasFaqProps> = ({
 
   return (
     <>
-      {/* Student Testimonials (Dark Charcoal Canvas) */}
+      {/* Student Testimonials & Uploaded Pass Photos (Dark Charcoal Canvas) */}
       <section id="testimonials" className="py-20 lg:py-28 bg-charcoal text-white">
         <div className="container-fisa">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
@@ -62,17 +118,72 @@ export const TestimonialsAreasFaq: React.FC<TestimonialsAreasFaqProps> = ({
               </h2>
             </div>
 
-            <div className="flex items-center gap-3 border border-white/15 bg-charcoal-light px-5 py-3 rounded-sm shrink-0">
-              <div className="flex items-center gap-1" aria-label="4.9 out of 5 stars">
-                {[0, 1, 2, 3, 4].map((star) => (
-                  <Star key={star} className="w-4 h-4 fill-amber text-amber" />
-                ))}
+            <div className="flex flex-wrap items-center gap-3">
+              {isAdmin && onOpenStudentUploader && (
+                <button
+                  type="button"
+                  onClick={onOpenStudentUploader}
+                  className="inline-flex items-center gap-2 bg-amber hover:bg-amber-dark text-charcoal font-display font-semibold uppercase tracking-wider text-xs px-4 py-3 rounded-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Camera className="w-4 h-4 shrink-0" />
+                  <span>Add Student Photo &amp; Review</span>
+                </button>
+              )}
+
+              <div className="flex items-center gap-3 border border-white/15 bg-charcoal-light px-5 py-3 rounded-sm shrink-0">
+                <div className="flex items-center gap-1" aria-label="4.9 out of 5 stars">
+                  {[0, 1, 2, 3, 4].map((star) => (
+                    <Star key={star} className="w-4 h-4 fill-amber text-amber" />
+                  ))}
+                </div>
+                <span className="text-sm text-white/90 tabular-nums">
+                  <strong className="text-amber font-semibold">4.9/5</strong> · 500+ Google reviews
+                </span>
               </div>
-              <span className="text-sm text-white/90 tabular-nums">
-                <strong className="text-amber font-semibold">4.9/5</strong> · 500+ Google reviews
-              </span>
             </div>
           </div>
+
+          {uploadedStories.length > 0 && (
+            <div className="grid md:grid-cols-3 gap-6 mb-8">
+              {uploadedStories.map((story) => (
+                <article
+                  key={story.id}
+                  className="bg-charcoal-light border border-amber/30 rounded-sm overflow-hidden flex flex-col justify-between"
+                >
+                  {story.photoUrl && (
+                    <div className="aspect-[4/5] w-full overflow-hidden border-b border-white/10">
+                      <ResilientImage
+                        src={story.photoUrl}
+                        alt={`${story.studentName} passing driving test with FisaDrive`}
+                        className="w-full h-full object-cover object-[50%_20%]"
+                      />
+                    </div>
+                  )}
+                  <div className="p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-1 mb-3" aria-label={`${story.rating} out of 5 stars`}>
+                        {Array.from({ length: story.rating }).map((_, idx) => (
+                          <Star key={idx} className="w-4 h-4 fill-amber text-amber" />
+                        ))}
+                      </div>
+                      <p className="text-white/90 text-base leading-relaxed mb-5">
+                        “{story.comment}”
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-white/10">
+                      <p className="font-display font-semibold text-white text-lg">
+                        {story.studentName}
+                      </p>
+                      <p className="text-xs text-white/65 mt-0.5">
+                        {story.location} · {story.passResult}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
 
           <div className="grid md:grid-cols-3 gap-6">
             {TESTIMONIALS.map((item) => (
@@ -98,8 +209,121 @@ export const TestimonialsAreasFaq: React.FC<TestimonialsAreasFaqProps> = ({
               </article>
             ))}
           </div>
+
+          {/* Real Student Test Pass Gallery */}
+          <div className="mt-14 pt-12 border-t border-white/10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <h3 className="font-display text-2xl sm:text-3xl font-bold text-white">
+                  Recent <span className="text-amber">Test Passes</span>
+                </h3>
+                <p className="text-white/75 text-base mt-1.5">
+                  Real FisaDrive learners holding their DVSA pass certificates across Sheffield and Rotherham.
+                </p>
+              </div>
+              <p className="text-xs text-white/65 uppercase tracking-wider shrink-0 tabular-nums">
+                {STUDENT_PASS_GALLERY.length} Verified Pass Photos
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+              {STUDENT_PASS_GALLERY.map((photo, idx) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => setActivePhotoIndex(idx)}
+                  aria-label={`View larger pass photo ${idx + 1} of ${STUDENT_PASS_GALLERY.length}`}
+                  className="group relative aspect-[3/4] overflow-hidden rounded-sm bg-charcoal-light border border-white/10 hover:border-amber/70 transition-colors text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+                >
+                  <ResilientImage
+                    src={photo.src}
+                    alt={photo.alt}
+                    className={`w-full h-full object-cover ${photo.objectPositionClass} group-hover:scale-[1.02] transition-transform duration-200`}
+                    fallbackLabel="FisaDrive Student Pass"
+                  />
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 p-3 flex items-center justify-between gap-2 text-xs">
+                    <span className="font-medium text-white truncate">{photo.caption}</span>
+                    <span className="text-white/70 shrink-0 hidden sm:inline">{photo.area}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
+
+      {activePhotoIndex !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Student driving test pass photograph"
+          onClick={() => setActivePhotoIndex(null)}
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 sm:p-6"
+        >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="relative w-full max-w-md bg-charcoal border border-white/15 rounded-sm overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 text-sm text-white">
+              <span className="font-display font-semibold tabular-nums">
+                Pass Photo {activePhotoIndex + 1} of {STUDENT_PASS_GALLERY.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActivePhotoIndex(null)}
+                aria-label="Close photo preview"
+                className="p-1.5 text-white/75 hover:text-amber transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="relative aspect-[3/4] w-full overflow-hidden bg-black">
+              <ResilientImage
+                src={STUDENT_PASS_GALLERY[activePhotoIndex].src}
+                alt={STUDENT_PASS_GALLERY[activePhotoIndex].alt}
+                className={`w-full h-full object-cover ${STUDENT_PASS_GALLERY[activePhotoIndex].objectPositionClass}`}
+              />
+            </div>
+
+            <div className="flex items-center justify-between px-4 py-3 border-t border-white/10 text-xs text-white/80">
+              <span>
+                {STUDENT_PASS_GALLERY[activePhotoIndex].caption} ·{' '}
+                {STUDENT_PASS_GALLERY[activePhotoIndex].area}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActivePhotoIndex(
+                      (activePhotoIndex - 1 + STUDENT_PASS_GALLERY.length) %
+                        STUDENT_PASS_GALLERY.length
+                    )
+                  }
+                  aria-label="Previous pass photo"
+                  className="p-2 border border-white/15 hover:border-amber text-white hover:text-amber rounded-sm transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActivePhotoIndex((activePhotoIndex + 1) % STUDENT_PASS_GALLERY.length)
+                  }
+                  aria-label="Next pass photo"
+                  className="p-2 border border-white/15 hover:border-amber text-white hover:text-amber rounded-sm transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Interactive Lesson Plan Estimator */}
       <section className="py-16 lg:py-20 bg-surface border-b border-border">

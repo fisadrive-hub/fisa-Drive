@@ -107,6 +107,26 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidStudentStory(data) {
+      return data.keys().hasAll([
+          'studentName', 'location', 'passResult', 'comment', 'rating',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentName', 'location', 'passResult', 'comment', 'rating',
+          'photoUrl', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 80
+        && data.location in ['Sheffield', 'Rotherham']
+        && data.passResult is string && data.passResult.size() >= 2 && data.passResult.size() <= 80
+        && data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 500
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.createdByUid is string && isValidId(data.createdByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection Rules ---
 
     // 1. User accounts (no PII stored here)
@@ -222,6 +242,31 @@ service cloud.firestore {
     match /admins/{adminUid} {
       allow get: if isSignedIn() && request.auth.uid == adminUid;
       allow list, write: if false;
+    }
+
+    // 6. Published student pass photos & testimonials (admin-authored, public showcase)
+    match /studentStories/{storyId} {
+      allow get: if isValidId(storyId);
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidId(storyId)
+        && isValidStudentStory(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(storyId)
+        && isValidStudentStory(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'location', 'passResult', 'comment', 'rating', 'photoUrl', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidId(storyId);
     }
   }
 }

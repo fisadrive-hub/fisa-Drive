@@ -224,11 +224,11 @@ export const PricingAndOffers: React.FC<PricingAndOffersProps> = ({
                 </div>
               </div>
 
-              <div className="lg:col-span-5 relative min-h-[260px]">
+              <div className="lg:col-span-5 relative min-h-[340px] lg:min-h-[400px]">
                 <ResilientImage
                   src={FISA_IMAGES.passedCelebration}
-                  alt="Learner driver smiling with practical driving test pass certificate in South Yorkshire"
-                  className="w-full h-full object-cover object-center"
+                  alt="FisaDrive student smiling with UK practical driving test pass certificate beside red Toyota training car"
+                  className="w-full h-full object-cover object-[50%_22%]"
                   fallbackLabel="20-Hour Intensive Package"
                 />
                 <div

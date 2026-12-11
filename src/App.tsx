@@ -12,9 +12,10 @@ import { ServicesAndInstructor } from './components/ServicesAndInstructor';
 import { TestimonialsAreasFaq } from './components/TestimonialsAreasFaq';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
-type ViewMode = 'home' | 'my-bookings' | 'admin';
+type ViewMode = 'home' | 'my-bookings' | 'admin' | 'admin-stories';
 
 function getViewFromHash(): ViewMode {
+  if (window.location.hash.startsWith('#/admin/stories')) return 'admin-stories';
   if (window.location.hash.startsWith('#/admin')) return 'admin';
   if (window.location.hash.startsWith('#/my-bookings')) return 'my-bookings';
   return 'home';
@@ -25,6 +26,7 @@ function FisaDriveAppShell() {
   const [view, setView] = useState<ViewMode>(() => getViewFromHash());
   const [selectedService, setSelectedService] = useState<string>('Manual Lessons');
   const [bookingsVersion, setBookingsVersion] = useState<number>(0);
+  const [storiesVersion, setStoriesVersion] = useState<number>(0);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -70,9 +72,9 @@ function FisaDriveAppShell() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const openAdmin = () => {
-    window.location.hash = '#/admin';
-    setView('admin');
+  const openAdmin = (section: 'bookings' | 'stories' = 'bookings') => {
+    window.location.hash = section === 'stories' ? '#/admin/stories' : '#/admin';
+    setView(section === 'stories' ? 'admin-stories' : 'admin');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -93,7 +95,11 @@ function FisaDriveAppShell() {
           <ServicesAndInstructor onSelectService={handleBookWithService} />
           <HowItWorksAndWhyUs />
           <PricingAndOffers onSelectPlan={handleBookWithService} />
-          <TestimonialsAreasFaq onBookWithService={handleBookWithService} />
+          <TestimonialsAreasFaq
+            onBookWithService={handleBookWithService}
+            onOpenStudentUploader={() => openAdmin('stories')}
+            storiesVersion={storiesVersion}
+          />
           <BookingSection
             selectedService={selectedService}
             onServiceChange={setSelectedService}
@@ -102,11 +108,13 @@ function FisaDriveAppShell() {
             onBookingCreated={() => setBookingsVersion((v) => v + 1)}
           />
         </main>
-      ) : view === 'admin' ? (
+      ) : view === 'admin' || view === 'admin-stories' ? (
         <main className="flex-1">
           <AdminBookingsView
+            initialSection={view === 'admin-stories' ? 'stories' : 'bookings'}
             onBackHome={() => navigateHomeAndScroll('home')}
             onBookingsMutated={() => setBookingsVersion((v) => v + 1)}
+            onStoriesMutated={() => setStoriesVersion((v) => v + 1)}
           />
         </main>
       ) : (
@@ -114,7 +122,7 @@ function FisaDriveAppShell() {
           <MyBookingsView
             onBackHome={() => navigateHomeAndScroll('home')}
             onBookNewLesson={() => navigateHomeAndScroll('contact')}
-            onOpenAdmin={openAdmin}
+            onOpenAdmin={() => openAdmin('bookings')}
             onBookingsMutated={() => setBookingsVersion((v) => v + 1)}
           />
         </main>
@@ -123,7 +131,7 @@ function FisaDriveAppShell() {
       <Footer
         onNavigateHome={navigateHomeAndScroll}
         onOpenMyBookings={openMyBookings}
-        onOpenAdmin={openAdmin}
+        onOpenAdmin={() => openAdmin('stories')}
         isAdmin={isAdmin}
       />
     </div>

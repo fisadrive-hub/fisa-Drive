@@ -60,3 +60,16 @@ export interface PricingPlan {
   popular: boolean;
   serviceValue: string;
 }
+
+export interface StudentStory {
+  id: string;
+  studentName: string;
+  location: SheffieldOrRotherham;
+  passResult: string;
+  comment: string;
+  rating: number;
+  photoUrl?: string;
+  createdByUid: string;
+  createdAt: string;
+  updatedAt?: string;
+}

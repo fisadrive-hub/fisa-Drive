@@ -44,11 +44,11 @@ export const HowItWorksAndWhyUs: React.FC = () => {
                 </div>
 
                 {step.img && (
-                  <div className="mb-4 overflow-hidden rounded-sm aspect-[4/3] border border-white/10">
+                  <div className="mb-4 overflow-hidden rounded-sm aspect-square border border-white/10">
                     <ResilientImage
                       src={step.img}
                       alt={step.imgAlt}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-[50%_24%]"
                     />
                   </div>
                 )}

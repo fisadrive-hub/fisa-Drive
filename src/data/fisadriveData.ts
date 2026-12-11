@@ -5,9 +5,117 @@ export const FISA_IMAGES = {
   kazPortrait: '/kaz-instructor.jpg',
   carDashboard: '/src/assets/images/car_dashboard_lesson_1797019724001.jpg',
   theoryPrep: '/src/assets/images/theory_test_prep_1797019725165.jpg',
-  instructorTeaching: '/src/assets/images/instructor_teaching_car_1797019725709.jpg',
-  passedCelebration: '/src/assets/images/passed_test_celebration_1797019724866.jpg',
+  instructorTeaching: '/assets/aistudio/IMG_1060_c72d45b7.jpeg',
+  passedCelebration: '/assets/aistudio/IMG_1634_9a9c088f.jpeg',
 } as const;
+
+export interface StudentPassPhoto {
+  id: string;
+  src: string;
+  alt: string;
+  caption: string;
+  area: string;
+  objectPositionClass: string;
+}
+
+export const STUDENT_PASS_GALLERY: StudentPassPhoto[] = [
+  {
+    id: 'pass-1638',
+    src: '/assets/aistudio/IMG_1638_1e5eb4d6.jpeg',
+    alt: 'FisaDrive learner driver smiling with practical driving test pass certificate beside the red Toyota L-plate car',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_22%]',
+  },
+  {
+    id: 'pass-1634',
+    src: '/assets/aistudio/IMG_1634_9a9c088f.jpeg',
+    alt: 'FisaDrive graduate holding a DVSA driving test pass certificate next to Kaz training car',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_20%]',
+  },
+  {
+    id: 'pass-0281',
+    src: '/assets/aistudio/IMG_0281_347ebd14.jpeg',
+    alt: 'Smiling FisaDrive student holding practical driving test pass certificate by red Toyota Hybrid',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_22%]',
+  },
+  {
+    id: 'pass-0039',
+    src: '/assets/aistudio/IMG_0039_2dc8c092.jpeg',
+    alt: 'FisaDrive learner celebrating passing her practical driving test at the test centre',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_22%]',
+  },
+  {
+    id: 'pass-1632',
+    src: '/assets/aistudio/IMG_1632_38bf663b.jpeg',
+    alt: 'Happy student holding DVSA pass certificate in front of FisaDrive red training car',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_22%]',
+  },
+  {
+    id: 'pass-0759',
+    src: '/assets/aistudio/IMG_0759_f6945d97.jpeg',
+    alt: 'FisaDrive learner holding practical driving test pass certificate outside test centre',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_18%]',
+  },
+  {
+    id: 'pass-1105',
+    src: '/assets/aistudio/IMG_1105_25df493a.jpeg',
+    alt: 'Celebrating FisaDrive student holding practical test pass certificate beside the dual-control car',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_22%]',
+  },
+  {
+    id: 'pass-9751',
+    src: '/assets/aistudio/IMG_9751_4dd6e305.jpeg',
+    alt: 'Smiling graduate showing UK driving test pass certificate next to red Toyota Hybrid',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_22%]',
+  },
+  {
+    id: 'pass-0743',
+    src: '/assets/aistudio/IMG_0743_7072861d.jpeg',
+    alt: 'Successful FisaDrive learner with practical driving test pass certificate by training vehicle',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_22%]',
+  },
+  {
+    id: 'pass-1060',
+    src: '/assets/aistudio/IMG_1060_c72d45b7.jpeg',
+    alt: 'Student smiling with DVSA practical driving test pass certificate next to FisaDrive red car',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_22%]',
+  },
+  {
+    id: 'pass-0720',
+    src: '/assets/aistudio/IMG_0720_f0c247b0.jpeg',
+    alt: 'FisaDrive graduate holding driving test pass certificate by red Toyota L-plate vehicle',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_22%]',
+  },
+  {
+    id: 'pass-1544',
+    src: '/assets/aistudio/IMG_1544_54e3b2dc.png',
+    alt: 'Smiling FisaDrive student holding practical driving test pass certificate next to the training car',
+    caption: 'Practical Test Pass',
+    area: 'Sheffield & Rotherham',
+    objectPositionClass: 'object-[50%_26%]',
+  },
+];
 
 export const CONTACT_INFO = {
   primaryPhone: '07429 494 921',
@@ -99,7 +207,7 @@ export const HOW_IT_WORKS_STEPS = [
     title: 'Choose Your Package',
     desc: 'Select the lesson package that suits your budget and pace — from our 5-hour Starter pack to our 20-hour Intensive.',
     img: FISA_IMAGES.instructorTeaching,
-    imgAlt: 'Instructor guiding a learner driver inside a dual-control training car',
+    imgAlt: 'FisaDrive learner beside our red dual-control Toyota training car',
   },
   {
     num: '03',
@@ -113,7 +221,7 @@ export const HOW_IT_WORKS_STEPS = [
     title: 'Pass Your Test',
     desc: 'With structured test-route practice and realistic mock exams, you arrive at the test centre calm and ready.',
     img: FISA_IMAGES.passedCelebration,
-    imgAlt: 'Learner driver holding UK practical driving test pass certificate',
+    imgAlt: 'FisaDrive student celebrating with her UK practical driving test pass certificate beside the red Toyota L-plate car',
   },
 ] as const;
 
