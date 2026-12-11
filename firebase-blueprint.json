@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated FisaDrive applicant account record without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "ApplicantProfile": {
+      "title": "ApplicantProfile",
+      "description": "Private applicant registration profile containing contact and pick-up details (PII isolated).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 30
+        },
+        "address1": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "city": {
+          "type": "string",
+          "enum": ["Sheffield", "Rotherham"]
+        },
+        "postcode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 12,
+          "pattern": "^[A-Za-z0-9 ]+$"
+        },
+        "transmissionPreference": {
+          "type": "string",
+          "enum": ["Manual", "Automatic"]
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["complete", "some", "test-ready"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "email",
+        "phone",
+        "city",
+        "postcode",
+        "transmissionPreference",
+        "experienceLevel",
+        "updatedAt"
+      ]
+    },
+    "LessonBooking": {
+      "title": "LessonBooking",
+      "description": "Scheduled driving lesson booking linked to a registered applicant.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 9,
+          "pattern": "^FD-[0-9]{6}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 30
+        },
+        "address1": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "city": {
+          "type": "string",
+          "enum": ["Sheffield", "Rotherham"]
+        },
+        "postcode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 12,
+          "pattern": "^[A-Za-z0-9 ]+$"
+        },
+        "service": {
+          "type": "string",
+          "enum": [
+            "Manual Lessons",
+            "Automatic Lessons",
+            "Intensive Course",
+            "Advanced Training"
+          ]
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "cancelled"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "reference",
+        "name",
+        "email",
+        "phone",
+        "city",
+        "postcode",
+        "service",
+        "date",
+        "time",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SlotReservation": {
+      "title": "SlotReservation",
+      "description": "Publicly readable non-PII slot lock preventing double-booking a driving lesson time.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "time": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["date", "time", "bookingId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Base applicant account metadata keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/private/applicant": {
+      "schema": { "$ref": "#/entities/ApplicantProfile" },
+      "description": "Private registration profile storing learner contact and pick-up details."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/LessonBooking" },
+      "description": "Lesson booking documents created and managed by authenticated applicants."
+    },
+    "/availability/{slotId}": {
+      "schema": { "$ref": "#/entities/SlotReservation" },
+      "description": "Booked date and time slots (YYYY-MM-DD_HH-mm) containing no PII."
+    }
+  }
+}

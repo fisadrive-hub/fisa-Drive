@@ -1,0 +1,6 @@
+{
+  "name": "FisaDrive",
+  "description": "Driving Lessons in Sheffield & Rotherham with DVSA approved instructor Kaz. Manual, automatic, intensive, and advanced driving tuition.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
