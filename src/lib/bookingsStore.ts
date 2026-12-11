@@ -24,6 +24,7 @@ import type {
   BookingStatus,
   ExperienceLevel,
   LessonBooking,
+  SessionDurationHours,
   SheffieldOrRotherham,
   TransmissionPreference,
 } from '../types/booking';
@@ -37,6 +38,72 @@ const ALLOWED_SERVICES = [
 
 export function buildSlotId(date: string, time: string): string {
   return `${date}_${time.replace(':', '-')}`;
+}
+
+export function timeStringToMinutes(time: string): number {
+  const [hh, mm] = time.split(':').map((part) => Number(part));
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return 0;
+  return hh * 60 + mm;
+}
+
+export function minutesToTimeString(totalMinutes: number): string {
+  const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+  const hh = Math.floor(normalized / 60);
+  const mm = normalized % 60;
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+export function normalizeDurationHours(value: unknown): SessionDurationHours {
+  const num = Number(value);
+  if (num === 2) return 2;
+  if (num === 3) return 3;
+  return 1;
+}
+
+export function computeLessonEndTime(
+  startTime: string,
+  durationHours: SessionDurationHours
+): string {
+  return minutesToTimeString(timeStringToMinutes(startTime) + durationHours * 60);
+}
+
+/**
+ * Returns every 30-minute block occupied by a lesson plus the mandatory 30-minute
+ * turnaround gap before the next booking can start.
+ * Example: 1 hr at 09:00 -> ['09:00', '09:30', '10:00'] so 10:30 is next open start.
+ */
+export function buildOccupiedSlotTimes(
+  startTime: string,
+  durationHours: SessionDurationHours
+): string[] {
+  const startMin = timeStringToMinutes(startTime);
+  const blockCount = durationHours * 2 + 1; // lesson (duration * 60m) + 30m turnaround gap
+  const slots: string[] = [];
+  for (let i = 0; i < blockCount; i++) {
+    slots.push(minutesToTimeString(startMin + i * 30));
+  }
+  return slots;
+}
+
+export function isStartTimeAvailable(
+  startTime: string,
+  durationHours: SessionDurationHours,
+  takenSlots: string[]
+): boolean {
+  const takenSet = new Set(takenSlots);
+  const needed = buildOccupiedSlotTimes(startTime, durationHours);
+  return !needed.some((slot) => takenSet.has(slot));
+}
+
+export function formatBookingTimeRange(
+  startTime: string,
+  durationHours?: number,
+  endTime?: string
+): string {
+  const hours = normalizeDurationHours(durationHours);
+  const computedEnd = endTime || computeLessonEndTime(startTime, hours);
+  const unit = hours === 1 ? 'hr' : 'hrs';
+  return `${startTime} – ${computedEnd} (${hours} ${unit})`;
 }
 
 export function formatReadableDate(isoDate: string): string {
@@ -192,7 +259,7 @@ export async function fetchTakenSlotsForDate(date: string): Promise<string[]> {
     const q = query(
       collection(db, path),
       where('date', '==', date),
-      limit(20)
+      limit(50)
     );
     const snap = await getDocs(q);
     return snap.docs
@@ -213,6 +280,7 @@ export interface CreateBookingInput {
   service: string;
   date: string;
   time: string;
+  durationHours: SessionDurationHours;
   notes?: string;
 }
 
@@ -235,8 +303,11 @@ export async function createAtomicLessonBooking(
     ? input.service
     : 'Manual Lessons';
 
+  const durationHours = normalizeDurationHours(input.durationHours);
+  const endTime = computeLessonEndTime(input.time, durationHours);
+  const occupiedTimes = buildOccupiedSlotTimes(input.time, durationHours);
+
   const bookingId = `bk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-  const slotId = buildSlotId(input.date, input.time);
   const reference = `FD-${Math.floor(100000 + Math.random() * 900000)}`;
 
   const bookingPayload: Record<string, unknown> = {
@@ -250,6 +321,8 @@ export async function createAtomicLessonBooking(
     service: safeService,
     date: input.date,
     time: input.time,
+    endTime,
+    durationHours,
     status: 'pending',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -261,23 +334,27 @@ export async function createAtomicLessonBooking(
   const cleanNotes = (input.notes || '').trim().slice(0, 400);
   if (cleanNotes) bookingPayload.notes = cleanNotes;
 
-  const slotPayload = {
-    date: input.date,
-    time: input.time,
-    bookingId,
-    createdAt: serverTimestamp(),
-  };
-
   try {
-    const slotRef = doc(db, 'availability', slotId);
-    const existingSlot = await getDoc(slotRef);
-    if (existingSlot.exists()) {
+    const slotLocks = occupiedTimes.map((slotTime) => ({
+      time: slotTime,
+      ref: doc(db, 'availability', buildSlotId(input.date, slotTime)),
+    }));
+
+    const existingSnaps = await Promise.all(slotLocks.map((s) => getDoc(s.ref)));
+    if (existingSnaps.some((snap) => snap.exists())) {
       throw new Error('SLOT_TAKEN');
     }
 
     const batch = writeBatch(db);
     batch.set(doc(db, 'bookings', bookingId), bookingPayload);
-    batch.set(slotRef, slotPayload);
+    for (const lock of slotLocks) {
+      batch.set(lock.ref, {
+        date: input.date,
+        time: lock.time,
+        bookingId,
+        createdAt: serverTimestamp(),
+      });
+    }
     await batch.commit();
 
     return {
@@ -293,6 +370,8 @@ export async function createAtomicLessonBooking(
       service: safeService,
       date: input.date,
       time: input.time,
+      endTime,
+      durationHours,
       status: 'pending',
       notes: cleanNotes || undefined,
       createdAt: new Date().toISOString(),
@@ -306,6 +385,14 @@ export async function createAtomicLessonBooking(
 }
 
 function mapDocToBooking(id: string, data: Record<string, unknown>): LessonBooking {
+  const durationHours = normalizeDurationHours(data.durationHours);
+  const startTime = String(data.time || '');
+  const endTime = data.endTime
+    ? String(data.endTime)
+    : startTime
+      ? computeLessonEndTime(startTime, durationHours)
+      : '';
+
   return {
     id,
     userId: String(data.userId || ''),
@@ -318,7 +405,9 @@ function mapDocToBooking(id: string, data: Record<string, unknown>): LessonBooki
     postcode: String(data.postcode || ''),
     service: String(data.service || 'Manual Lessons'),
     date: String(data.date || ''),
-    time: String(data.time || ''),
+    time: startTime,
+    endTime,
+    durationHours,
     status: (['pending', 'confirmed', 'cancelled'].includes(String(data.status))
       ? data.status
       : 'pending') as BookingStatus,
@@ -358,16 +447,30 @@ export async function fetchAllBookingsForAdmin(): Promise<LessonBooking[]> {
   }
 }
 
+async function deleteBookingAvailabilityLocks(
+  booking: LessonBooking,
+  batch: ReturnType<typeof writeBatch>
+): Promise<void> {
+  const q = query(
+    collection(db, 'availability'),
+    where('bookingId', '==', booking.id),
+    limit(10)
+  );
+  const snap = await getDocs(q);
+  for (const docSnap of snap.docs) {
+    batch.delete(docSnap.ref);
+  }
+}
+
 export async function cancelLessonBooking(booking: LessonBooking): Promise<void> {
   const bookingPath = `bookings/${booking.id}`;
-  const slotId = buildSlotId(booking.date, booking.time);
   try {
     const batch = writeBatch(db);
     batch.update(doc(db, 'bookings', booking.id), {
       status: 'cancelled',
       updatedAt: serverTimestamp(),
     });
-    batch.delete(doc(db, 'availability', slotId));
+    await deleteBookingAvailabilityLocks(booking, batch);
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, bookingPath);
@@ -379,7 +482,6 @@ export async function updateBookingStatusAsAdmin(
   nextStatus: 'confirmed' | 'cancelled'
 ): Promise<void> {
   const bookingPath = `bookings/${booking.id}`;
-  const slotId = buildSlotId(booking.date, booking.time);
   try {
     if (nextStatus === 'cancelled') {
       const batch = writeBatch(db);
@@ -387,7 +489,7 @@ export async function updateBookingStatusAsAdmin(
         status: 'cancelled',
         updatedAt: serverTimestamp(),
       });
-      batch.delete(doc(db, 'availability', slotId));
+      await deleteBookingAvailabilityLocks(booking, batch);
       await batch.commit();
       return;
     }

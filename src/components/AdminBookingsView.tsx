@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   buildWhatsAppUrl,
   fetchAllBookingsForAdmin,
+  formatBookingTimeRange,
   formatReadableDate,
   updateBookingStatusAsAdmin,
 } from '../lib/bookingsStore';
@@ -286,7 +287,10 @@ export const AdminBookingsView: React.FC<AdminBookingsViewProps> = ({
                           <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-charcoal/85">
                             <span className="inline-flex items-center gap-1.5">
                               <Calendar className="w-4 h-4 text-amber-dark" />
-                              {formatReadableDate(b.date)} · {b.time}
+                              {formatReadableDate(b.date)} ·{' '}
+                              <span className="font-mono tabular-nums">
+                                {formatBookingTimeRange(b.time, b.durationHours, b.endTime)}
+                              </span>
                             </span>
                             <a
                               href={`tel:${b.phone}`}
@@ -314,7 +318,7 @@ export const AdminBookingsView: React.FC<AdminBookingsViewProps> = ({
                             href={buildWhatsAppUrl(
                               `Hi ${b.name}, it's Kaz from FisaDrive confirming your ${b.service} lesson on ${formatReadableDate(
                                 b.date
-                              )} at ${b.time}.`
+                              )} (${formatBookingTimeRange(b.time, b.durationHours, b.endTime)}).`
                             )}
                             target="_blank"
                             rel="noopener noreferrer"

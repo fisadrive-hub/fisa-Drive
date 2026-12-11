@@ -412,15 +412,32 @@ export const FAQS = [
   },
 ] as const;
 
+export const TURNAROUND_GAP_MINUTES = 30;
+
+export const SESSION_DURATION_OPTIONS = [
+  { hours: 1 as const, label: '1 Hour', sublabel: 'Standard lesson' },
+  { hours: 2 as const, label: '2 Hours', sublabel: 'Extended practice' },
+  { hours: 3 as const, label: '3 Hours', sublabel: 'Intensive block' },
+] as const;
+
 export const LESSON_TIME_SLOTS = [
   '09:00',
+  '09:30',
   '10:00',
+  '10:30',
   '11:00',
+  '11:30',
   '12:00',
+  '12:30',
   '13:00',
+  '13:30',
   '14:00',
+  '14:30',
   '15:00',
+  '15:30',
   '16:00',
+  '16:30',
   '17:00',
+  '17:30',
   '18:00',
 ] as const;

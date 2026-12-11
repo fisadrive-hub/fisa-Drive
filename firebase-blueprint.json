@@ -165,6 +165,15 @@
           "maxLength": 5,
           "pattern": "^[0-9]{2}:[0-9]{2}$"
         },
+        "endTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[0-9]{2}:[0-9]{2}$"
+        },
+        "durationHours": {
+          "type": "integer"
+        },
         "status": {
           "type": "string",
           "enum": ["pending", "confirmed", "cancelled"]

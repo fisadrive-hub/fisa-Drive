@@ -6,6 +6,8 @@ export type TransmissionPreference = 'Manual' | 'Automatic';
 
 export type ExperienceLevel = 'complete' | 'some' | 'test-ready';
 
+export type SessionDurationHours = 1 | 2 | 3;
+
 export interface ApplicantProfile {
   userId: string;
   fullName: string;
@@ -32,6 +34,8 @@ export interface LessonBooking {
   service: string;
   date: string; // YYYY-MM-DD
   time: string; // HH:mm
+  endTime?: string; // HH:mm
+  durationHours: SessionDurationHours;
   status: BookingStatus;
   notes?: string;
   createdAt: string;

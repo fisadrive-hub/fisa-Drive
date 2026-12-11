@@ -17,6 +17,7 @@ import {
   buildWhatsAppUrl,
   cancelLessonBooking,
   fetchMyBookings,
+  formatBookingTimeRange,
   formatReadableDate,
 } from '../lib/bookingsStore';
 import type {
@@ -421,7 +422,11 @@ export const MyBookingsView: React.FC<MyBookingsViewProps> = ({
                         </span>
                         <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
                           <Clock className="w-4 h-4 text-amber-dark" />
-                          {booking.time}
+                          {formatBookingTimeRange(
+                            booking.time,
+                            booking.durationHours,
+                            booking.endTime
+                          )}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           <MapPin className="w-4 h-4 text-amber-dark" />
@@ -437,7 +442,11 @@ export const MyBookingsView: React.FC<MyBookingsViewProps> = ({
                         href={buildWhatsAppUrl(
                           `Hi Kaz, checking in about my ${booking.service} lesson on ${formatReadableDate(
                             booking.date
-                          )} at ${booking.time} (Ref: ${booking.reference}).`
+                          )} (${formatBookingTimeRange(
+                            booking.time,
+                            booking.durationHours,
+                            booking.endTime
+                          )}) (Ref: ${booking.reference}).`
                         )}
                         target="_blank"
                         rel="noopener noreferrer"

@@ -13,17 +13,28 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { CONTACT_INFO, LESSON_TIME_SLOTS } from '../data/fisadriveData';
+import {
+  CONTACT_INFO,
+  LESSON_TIME_SLOTS,
+  SESSION_DURATION_OPTIONS,
+  TURNAROUND_GAP_MINUTES,
+} from '../data/fisadriveData';
 import { useAuth } from '../context/AuthContext';
 import {
   buildWhatsAppUrl,
+  computeLessonEndTime,
   createAtomicLessonBooking,
   fetchTakenSlotsForDate,
+  formatBookingTimeRange,
   formatReadableDate,
+  isStartTimeAvailable,
+  minutesToTimeString,
+  timeStringToMinutes,
 } from '../lib/bookingsStore';
 import type {
   ExperienceLevel,
   LessonBooking,
+  SessionDurationHours,
   SheffieldOrRotherham,
   TransmissionPreference,
 } from '../types/booking';
@@ -78,6 +89,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
   const upcomingDays = useMemo(() => buildUpcomingDays(12), []);
   const [selectedDate, setSelectedDate] = useState<string>(upcomingDays[0]?.iso ?? '');
+  const [durationHours, setDurationHours] = useState<SessionDurationHours>(1);
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [takenSlots, setTakenSlots] = useState<string[]>([]);
   const [slotsLoading, setSlotsLoading] = useState<boolean>(false);
@@ -135,7 +147,9 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
         if (cancelled) return;
         setTakenSlots(occupied);
         setSelectedTime((prevTime) =>
-          prevTime && occupied.includes(prevTime) ? '' : prevTime
+          prevTime && !isStartTimeAvailable(prevTime, durationHours, occupied)
+            ? ''
+            : prevTime
         );
       })
       .catch((err) => {
@@ -148,7 +162,26 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [selectedDate, bookingsVersion]);
+  }, [selectedDate, bookingsVersion, durationHours]);
+
+  const openStartSlots = useMemo(
+    () =>
+      LESSON_TIME_SLOTS.filter((slot) =>
+        isStartTimeAvailable(slot, durationHours, takenSlots)
+      ),
+    [durationHours, takenSlots]
+  );
+
+  const handleDurationChange = (nextDuration: SessionDurationHours) => {
+    setDurationHours(nextDuration);
+    if (
+      selectedTime &&
+      !isStartTimeAvailable(selectedTime, nextDuration, takenSlots)
+    ) {
+      setSelectedTime('');
+    }
+    if (errorMsg) setErrorMsg('');
+  };
 
   const handleFieldChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -232,7 +265,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
         experienceLevel: form.experienceLevel,
       });
 
-      // Atomically reserve slot + create booking
+      // Atomically reserve lesson + 30-min turnaround blocks + create booking
       const created = await createAtomicLessonBooking({
         name: form.name.trim(),
         email: form.email.trim() || activeUser.email || '',
@@ -243,6 +276,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
         service: selectedService,
         date: selectedDate,
         time: selectedTime,
+        durationHours,
         notes: form.notes.trim() || undefined,
       });
 
@@ -485,8 +519,15 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                       Lesson Reserved for {confirmedBooking.name}
                     </h3>
                     <p className="text-muted-foreground text-sm mt-1">
-                      {formatReadableDate(confirmedBooking.date)} at {confirmedBooking.time} ·{' '}
-                      {confirmedBooking.service}
+                      {formatReadableDate(confirmedBooking.date)} ·{' '}
+                      <span className="font-mono tabular-nums font-medium text-charcoal">
+                        {formatBookingTimeRange(
+                          confirmedBooking.time,
+                          confirmedBooking.durationHours,
+                          confirmedBooking.endTime
+                        )}
+                      </span>{' '}
+                      · {confirmedBooking.service}
                     </p>
                   </div>
                 </div>
@@ -515,9 +556,13 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                 <div className="flex flex-wrap gap-3">
                   <a
                     href={buildWhatsAppUrl(
-                      `Hi Kaz, I just registered and requested a ${confirmedBooking.service} lesson on ${formatReadableDate(
+                      `Hi Kaz, I just registered and requested a ${confirmedBooking.service} session on ${formatReadableDate(
                         confirmedBooking.date
-                      )} at ${confirmedBooking.time} (Ref: ${confirmedBooking.reference}). Pick-up: ${
+                      )} (${formatBookingTimeRange(
+                        confirmedBooking.time,
+                        confirmedBooking.durationHours,
+                        confirmedBooking.endTime
+                      )}) (Ref: ${confirmedBooking.reference}). Pick-up: ${
                         confirmedBooking.postcode
                       }.`
                     )}
@@ -585,32 +630,76 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                   </div>
                 </div>
 
+                {/* Session Duration Picker */}
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <label className="text-sm font-semibold text-charcoal">
+                      2. Choose Session Duration
+                    </label>
+                    <span className="text-xs text-muted-foreground">
+                      Includes 30-min break after booking
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {SESSION_DURATION_OPTIONS.map((opt) => {
+                      const active = durationHours === opt.hours;
+                      return (
+                        <button
+                          key={opt.hours}
+                          type="button"
+                          onClick={() => handleDurationChange(opt.hours)}
+                          className={`py-2.5 px-3 rounded-sm border text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber ${
+                            active
+                              ? 'bg-charcoal text-white border-charcoal'
+                              : 'bg-background text-charcoal border-border hover:border-charcoal/40'
+                          }`}
+                        >
+                          <span className="block font-display text-base font-bold tabular-nums leading-tight">
+                            {opt.label}
+                          </span>
+                          <span
+                            className={`block text-[11px] mt-0.5 ${
+                              active ? 'text-white/75' : 'text-muted-foreground'
+                            }`}
+                          >
+                            {opt.sublabel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* Time Slot Picker */}
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2.5">
                     <label className="text-sm font-semibold text-charcoal">
-                      2. Choose Start Time
+                      3. Choose Start Time
                     </label>
                     <span className="text-xs text-muted-foreground tabular-nums inline-flex items-center gap-1.5">
                       {slotsLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      {LESSON_TIME_SLOTS.length - takenSlots.length} slots open
+                      {openStartSlots.length} {durationHours}-hr slots open
                     </span>
                   </div>
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
                     {LESSON_TIME_SLOTS.map((slot) => {
-                      const isTaken = takenSlots.includes(slot);
+                      const available = isStartTimeAvailable(
+                        slot,
+                        durationHours,
+                        takenSlots
+                      );
                       const isSelected = selectedTime === slot;
                       return (
                         <button
                           key={slot}
                           type="button"
-                          disabled={isTaken || slotsLoading}
+                          disabled={!available || slotsLoading}
                           onClick={() => {
                             setSelectedTime(slot);
                             if (errorMsg) setErrorMsg('');
                           }}
                           className={`py-2.5 px-2 rounded-sm border text-sm font-mono tabular-nums transition-colors ${
-                            isTaken
+                            !available
                               ? 'bg-muted text-muted-foreground/50 border-border line-through cursor-not-allowed'
                               : isSelected
                                 ? 'bg-amber text-charcoal border-amber font-semibold cursor-pointer'
@@ -622,12 +711,28 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                       );
                     })}
                   </div>
+
+                  {selectedTime && (
+                    <div className="mt-2.5 bg-background border border-border rounded-sm px-3.5 py-2 text-xs text-charcoal flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono tabular-nums font-semibold">
+                        Session: {formatBookingTimeRange(selectedTime, durationHours)}
+                      </span>
+                      <span className="text-muted-foreground font-mono tabular-nums">
+                        30-min turnaround until{' '}
+                        {minutesToTimeString(
+                          timeStringToMinutes(
+                            computeLessonEndTime(selectedTime, durationHours)
+                          ) + TURNAROUND_GAP_MINUTES
+                        )}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Applicant Registration & Pick-Up Details */}
                 <div className="pt-2 border-t border-border space-y-4">
                   <p className="text-sm font-semibold text-charcoal">
-                    3. Applicant Registration &amp; Pick-Up Details
+                    4. Applicant Registration &amp; Pick-Up Details
                   </p>
 
                   <div className="grid sm:grid-cols-2 gap-4">
@@ -871,7 +976,10 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                     {formatReadableDate(selectedDate)}
                   </p>
                   <p className="text-amber-dark font-semibold font-mono tabular-nums">
-                    Start at {selectedTime}
+                    {formatBookingTimeRange(selectedTime, durationHours)}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Includes a 30-minute break after the session.
                   </p>
                 </div>
               </div>

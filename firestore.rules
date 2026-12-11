@@ -78,7 +78,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'userId', 'reference', 'name', 'email', 'phone', 'address1', 'city', 'postcode',
-          'service', 'date', 'time', 'status', 'notes', 'createdAt', 'updatedAt'
+          'service', 'date', 'time', 'endTime', 'durationHours', 'status', 'notes', 'createdAt', 'updatedAt'
         ])
         && data.userId is string && isValidId(data.userId)
         && data.reference is string && data.reference.size() == 9 && data.reference.matches('^FD-[0-9]{6}$')
@@ -91,6 +91,8 @@ service cloud.firestore {
         && data['service'] in ['Manual Lessons', 'Automatic Lessons', 'Intensive Course', 'Advanced Training']
         && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && data.time is string && data.time.size() == 5 && data.time.matches('^[0-9]{2}:[0-9]{2}$')
+        && (!data.keys().hasAny(['endTime']) || (data.endTime is string && data.endTime.size() == 5 && data.endTime.matches('^[0-9]{2}:[0-9]{2}$')))
+        && (!data.keys().hasAny(['durationHours']) || (data.durationHours is int && data.durationHours in [1, 2, 3]))
         && data.status in ['pending', 'confirmed', 'cancelled']
         && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 400))
         && data.createdAt is timestamp
@@ -184,6 +186,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser()
         && isValidId(bookingId)
         && isValidLessonBooking(incoming())
+        && incoming().keys().hasAll(['durationHours', 'endTime'])
         && incoming().userId == request.auth.uid
         && incoming().status == 'pending'
         && incoming().createdAt == request.time
