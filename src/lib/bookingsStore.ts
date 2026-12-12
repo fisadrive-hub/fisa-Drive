@@ -135,6 +135,7 @@ export async function ensureUserAccountDoc(user: User): Promise<void> {
   const displayName = (user.displayName || user.email?.split('@')[0] || 'Applicant')
     .trim()
     .slice(0, 100);
+  const safeDisplayName = displayName || 'Applicant';
   const photoURL = (user.photoURL || '').trim().slice(0, 500);
 
   try {
@@ -142,7 +143,7 @@ export async function ensureUserAccountDoc(user: User): Promise<void> {
     if (!snap.exists()) {
       const payload: Record<string, unknown> = {
         uid: user.uid,
-        displayName: displayName || 'Applicant',
+        displayName: safeDisplayName,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
@@ -152,13 +153,35 @@ export async function ensureUserAccountDoc(user: User): Promise<void> {
     }
 
     const existing = snap.data();
+    const allowedKeys = new Set(['uid', 'displayName', 'photoURL', 'createdAt', 'updatedAt']);
+    const existingKeys = Object.keys(existing);
+    const isConformingDoc =
+      existing.uid === user.uid &&
+      typeof existing.displayName === 'string' &&
+      existing.displayName.length >= 1 &&
+      existing.createdAt instanceof Timestamp &&
+      existing.updatedAt instanceof Timestamp &&
+      existingKeys.every((k) => allowedKeys.has(k));
+
+    if (!isConformingDoc) {
+      const normalizedPayload: Record<string, unknown> = {
+        uid: user.uid,
+        displayName: safeDisplayName,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (photoURL) normalizedPayload.photoURL = photoURL;
+      await setDoc(userRef, normalizedPayload);
+      return;
+    }
+
     const needsSync =
-      existing.displayName !== displayName ||
+      existing.displayName !== safeDisplayName ||
       (photoURL && existing.photoURL !== photoURL);
 
     if (needsSync) {
       const updatePayload: Record<string, unknown> = {
-        displayName: displayName || existing.displayName || 'Applicant',
+        displayName: safeDisplayName || existing.displayName || 'Applicant',
         updatedAt: serverTimestamp(),
       };
       if (photoURL) updatePayload.photoURL = photoURL;

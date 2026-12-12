@@ -145,10 +145,22 @@ service cloud.firestore {
         && isValidId(userId)
         && (isOwner(userId) || isAdmin())
         && isValidUserAccount(incoming(), userId)
-        && incoming().uid == existing().uid
-        && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+        && (
+          (
+            existing().keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+            && existing().keys().hasOnly(['uid', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+            && incoming().uid == existing().uid
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+          )
+          || (
+            !(existing().keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+              && existing().keys().hasOnly(['uid', 'displayName', 'photoURL', 'createdAt', 'updatedAt']))
+            && isOwner(userId)
+            && incoming().createdAt == request.time
+          )
+        );
       allow delete: if false;
 
       // 2. PII-isolated applicant registration profile
