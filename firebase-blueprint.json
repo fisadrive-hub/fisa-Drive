@@ -60,6 +60,7 @@
         },
         "address1": {
           "type": "string",
+          "minLength": 5,
           "maxLength": 150
         },
         "city": {
@@ -68,7 +69,7 @@
         },
         "postcode": {
           "type": "string",
-          "minLength": 3,
+          "minLength": 5,
           "maxLength": 12,
           "pattern": "^[A-Za-z0-9 ]+$"
         },
@@ -132,6 +133,7 @@
         },
         "address1": {
           "type": "string",
+          "minLength": 5,
           "maxLength": 150
         },
         "city": {
@@ -140,7 +142,7 @@
         },
         "postcode": {
           "type": "string",
-          "minLength": 3,
+          "minLength": 5,
           "maxLength": 12,
           "pattern": "^[A-Za-z0-9 ]+$"
         },

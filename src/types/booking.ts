@@ -13,7 +13,7 @@ export interface ApplicantProfile {
   fullName: string;
   email: string;
   phone: string;
-  address1?: string;
+  address1: string;
   city: SheffieldOrRotherham;
   postcode: string;
   transmissionPreference: TransmissionPreference;

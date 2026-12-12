@@ -250,7 +250,7 @@ export const MyBookingsView: React.FC<MyBookingsViewProps> = ({
               {editingProfile ? (
                 <form onSubmit={(e) => void handleSaveProfile(e)} className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-border">
                   <div>
-                    <label className="block text-xs font-semibold text-charcoal mb-1">Full Name</label>
+                    <label className="block text-xs font-semibold text-charcoal mb-1">Full Name *</label>
                     <input
                       type="text"
                       required
@@ -262,7 +262,7 @@ export const MyBookingsView: React.FC<MyBookingsViewProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-charcoal mb-1">Phone</label>
+                    <label className="block text-xs font-semibold text-charcoal mb-1">Phone *</label>
                     <input
                       type="tel"
                       required
@@ -273,9 +273,25 @@ export const MyBookingsView: React.FC<MyBookingsViewProps> = ({
                       className="w-full px-3 py-2 bg-background border border-border rounded-sm text-sm"
                     />
                   </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-charcoal mb-1">
+                      Full Pick-Up Address *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={5}
+                      maxLength={150}
+                      placeholder="14 Abbeydale Road"
+                      value={profileForm.address1}
+                      onChange={(e) => setProfileForm((p) => ({ ...p, address1: e.target.value }))}
+                      className="w-full px-3 py-2 bg-background border border-border rounded-sm text-sm"
+                    />
+                  </div>
                   <div>
-                    <label className="block text-xs font-semibold text-charcoal mb-1">Area</label>
+                    <label className="block text-xs font-semibold text-charcoal mb-1">Area *</label>
                     <select
+                      required
                       value={profileForm.city}
                       onChange={(e) =>
                         setProfileForm((p) => ({
@@ -290,12 +306,13 @@ export const MyBookingsView: React.FC<MyBookingsViewProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-charcoal mb-1">Postcode</label>
+                    <label className="block text-xs font-semibold text-charcoal mb-1">Postcode *</label>
                     <input
                       type="text"
                       required
-                      minLength={3}
+                      minLength={5}
                       maxLength={12}
+                      placeholder="S1 1AA"
                       value={profileForm.postcode}
                       onChange={(e) => setProfileForm((p) => ({ ...p, postcode: e.target.value }))}
                       className="w-full px-3 py-2 bg-background border border-border rounded-sm text-sm uppercase"

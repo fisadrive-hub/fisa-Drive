@@ -209,17 +209,37 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
       setErrorMsg('Please enter your full name (at least 2 characters).');
       return false;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setErrorMsg('Please enter a valid email address.');
-      return false;
-    }
     if (form.phone.replace(/\D/g, '').length < 9) {
       setErrorMsg('Please enter a valid UK contact phone number.');
       return false;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setErrorMsg('Please enter a valid email address.');
+      return false;
+    }
+    if (!selectedService) {
+      setErrorMsg('Please choose your preferred course.');
+      return false;
+    }
+    if (!form.transmissionPreference) {
+      setErrorMsg('Please choose your transmission preference.');
+      return false;
+    }
+    if (!form.experienceLevel) {
+      setErrorMsg('Please choose your current driving experience.');
+      return false;
+    }
+    if (!form.city) {
+      setErrorMsg('Please select Sheffield or Rotherham.');
+      return false;
+    }
     const cleanPostcode = form.postcode.trim().replace(/[^A-Za-z0-9 ]/g, '');
-    if (cleanPostcode.length < 3) {
-      setErrorMsg('Please enter a valid pick-up postcode in Sheffield or Rotherham.');
+    if (cleanPostcode.length < 5 || cleanPostcode.replace(/\s+/g, '').length < 5) {
+      setErrorMsg('Please enter your full pick-up postcode (e.g. S1 1AA).');
+      return false;
+    }
+    if (form.address1.trim().length < 5) {
+      setErrorMsg('Please enter your full pick-up address (house number and street name).');
       return false;
     }
     return true;
@@ -550,9 +570,13 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         confirmedBooking.time,
                         confirmedBooking.durationHours,
                         confirmedBooking.endTime
-                      )}) (Ref: ${confirmedBooking.reference}). Pick-up: ${
-                        confirmedBooking.postcode
-                      }.`
+                      )}) (Ref: ${confirmedBooking.reference}). Pick-up: ${[
+                        confirmedBooking.address1,
+                        confirmedBooking.city,
+                        confirmedBooking.postcode,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}.`
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -719,9 +743,12 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
                 {/* Applicant Registration & Pick-Up Details */}
                 <div className="pt-2 border-t border-border space-y-4">
-                  <p className="text-sm font-semibold text-charcoal">
-                    4. Applicant Registration &amp; Pick-Up Details
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-charcoal">
+                      4. Applicant Registration &amp; Pick-Up Details
+                    </p>
+                    <span className="text-xs text-muted-foreground">* Required fields</span>
+                  </div>
 
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
@@ -735,6 +762,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         value={form.name}
                         onChange={handleFieldChange}
                         placeholder="Alex Taylor"
+                        minLength={2}
                         maxLength={100}
                         required
                         className="w-full px-3.5 py-2.5 bg-background border border-border rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-amber focus:border-charcoal"
@@ -751,6 +779,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         value={form.phone}
                         onChange={handleFieldChange}
                         placeholder="07700 900123"
+                        minLength={7}
                         maxLength={30}
                         required
                         className="w-full px-3.5 py-2.5 bg-background border border-border rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-amber focus:border-charcoal"
@@ -777,13 +806,14 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                     </div>
                     <div>
                       <label htmlFor="fd-service" className="block text-sm font-medium text-charcoal mb-1">
-                        Preferred Course
+                        Preferred Course *
                       </label>
                       <select
                         id="fd-service"
                         name="service"
                         value={selectedService}
                         onChange={(e) => onServiceChange(e.target.value)}
+                        required
                         className="w-full px-3.5 py-2.5 bg-background border border-border rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-amber focus:border-charcoal"
                       >
                         <option value="Manual Lessons">Manual Lessons (From £35/hr)</option>
@@ -800,13 +830,14 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         htmlFor="fd-transmission"
                         className="block text-sm font-medium text-charcoal mb-1"
                       >
-                        Transmission Preference
+                        Transmission Preference *
                       </label>
                       <select
                         id="fd-transmission"
                         name="transmissionPreference"
                         value={form.transmissionPreference}
                         onChange={handleFieldChange}
+                        required
                         className="w-full px-3.5 py-2.5 bg-background border border-border rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-amber focus:border-charcoal"
                       >
                         <option value="Manual">Manual (From £35/hr)</option>
@@ -819,13 +850,14 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         htmlFor="fd-experience"
                         className="block text-sm font-medium text-charcoal mb-1"
                       >
-                        Driving Experience
+                        Driving Experience *
                       </label>
                       <select
                         id="fd-experience"
                         name="experienceLevel"
                         value={form.experienceLevel}
                         onChange={handleFieldChange}
+                        required
                         className="w-full px-3.5 py-2.5 bg-background border border-border rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-amber focus:border-charcoal"
                       >
                         <option value="complete">Complete Beginner</option>
@@ -838,13 +870,14 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                   <div className="grid sm:grid-cols-3 gap-4">
                     <div>
                       <label htmlFor="fd-city" className="block text-sm font-medium text-charcoal mb-1">
-                        Area
+                        Area *
                       </label>
                       <select
                         id="fd-city"
                         name="city"
                         value={form.city}
                         onChange={handleFieldChange}
+                        required
                         className="w-full px-3.5 py-2.5 bg-background border border-border rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-amber focus:border-charcoal"
                       >
                         <option value="Sheffield">Sheffield</option>
@@ -863,6 +896,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         value={form.postcode}
                         onChange={handleFieldChange}
                         placeholder="S1 1AA"
+                        minLength={5}
                         maxLength={12}
                         required
                         className="w-full px-3.5 py-2.5 bg-background border border-border rounded-sm text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber focus:border-charcoal"
@@ -871,7 +905,7 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
                     <div>
                       <label htmlFor="fd-address1" className="block text-sm font-medium text-charcoal mb-1">
-                        Street Address
+                        Full Pick-Up Address *
                       </label>
                       <input
                         id="fd-address1"
@@ -879,8 +913,10 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                         name="address1"
                         value={form.address1}
                         onChange={handleFieldChange}
-                        placeholder="14 Abbeydale Rd"
+                        placeholder="14 Abbeydale Road"
+                        minLength={5}
                         maxLength={150}
+                        required
                         className="w-full px-3.5 py-2.5 bg-background border border-border rounded-sm text-sm focus:outline-none focus:ring-2 focus:ring-amber focus:border-charcoal"
                       />
                     </div>
@@ -978,9 +1014,9 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
                   <p className="font-semibold text-charcoal">{selectedService}</p>
                 </div>
                 <div className="bg-background border border-border rounded-sm p-3">
-                  <p className="text-xs text-muted-foreground mb-0.5">Area &amp; Postcode</p>
-                  <p className="font-semibold text-charcoal uppercase">
-                    {form.city} · {form.postcode}
+                  <p className="text-xs text-muted-foreground mb-0.5">Pick-Up Address</p>
+                  <p className="font-semibold text-charcoal">
+                    {form.address1}, {form.city}, <span className="uppercase">{form.postcode}</span>
                   </p>
                 </div>
               </div>

@@ -160,6 +160,9 @@ service cloud.firestore {
           && docId == 'applicant'
           && isOwner(userId)
           && isValidApplicantProfile(incoming(), userId)
+          && incoming().keys().hasAll(['address1'])
+          && incoming().address1.size() >= 5
+          && incoming().postcode.size() >= 5
           && incoming().updatedAt == request.time
           && exists(/databases/$(database)/documents/users/$(userId));
         allow update: if isVerifiedUser()
@@ -167,6 +170,9 @@ service cloud.firestore {
           && docId == 'applicant'
           && (isOwner(userId) || isAdmin())
           && isValidApplicantProfile(incoming(), userId)
+          && incoming().keys().hasAll(['address1'])
+          && incoming().address1.size() >= 5
+          && incoming().postcode.size() >= 5
           && incoming().userId == existing().userId
           && incoming().updatedAt == request.time
           && exists(/databases/$(database)/documents/users/$(userId))
@@ -186,7 +192,9 @@ service cloud.firestore {
       allow create: if isVerifiedUser()
         && isValidId(bookingId)
         && isValidLessonBooking(incoming())
-        && incoming().keys().hasAll(['durationHours', 'endTime'])
+        && incoming().keys().hasAll(['durationHours', 'endTime', 'address1'])
+        && incoming().address1.size() >= 5
+        && incoming().postcode.size() >= 5
         && incoming().userId == request.auth.uid
         && incoming().status == 'pending'
         && incoming().createdAt == request.time

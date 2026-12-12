@@ -224,8 +224,14 @@ export async function saveApplicantProfile(
     updatedAt: serverTimestamp(),
   };
 
-  const addr = (profile.address1 || '').trim().slice(0, 150);
-  if (addr) sanitized.address1 = addr;
+  const addr = profile.address1.trim().slice(0, 150);
+  if (addr.length < 5) {
+    throw new Error('Please enter your full pick-up street address.');
+  }
+  if (cleanPostcode.replace(/\s+/g, '').length < 5) {
+    throw new Error('Please enter a valid full UK postcode.');
+  }
+  sanitized.address1 = addr;
 
   try {
     const profileRef = doc(db, 'users', uid, 'private', 'applicant');
@@ -274,7 +280,7 @@ export interface CreateBookingInput {
   name: string;
   email: string;
   phone: string;
-  address1?: string;
+  address1: string;
   city: SheffieldOrRotherham;
   postcode: string;
   service: string;
@@ -328,8 +334,14 @@ export async function createAtomicLessonBooking(
     updatedAt: serverTimestamp(),
   };
 
-  const cleanAddress = (input.address1 || '').trim().slice(0, 150);
-  if (cleanAddress) bookingPayload.address1 = cleanAddress;
+  const cleanAddress = input.address1.trim().slice(0, 150);
+  if (cleanAddress.length < 5) {
+    throw new Error('Please enter your full pick-up street address.');
+  }
+  if (cleanPostcode.replace(/\s+/g, '').length < 5) {
+    throw new Error('Please enter a valid full UK postcode.');
+  }
+  bookingPayload.address1 = cleanAddress;
 
   const cleanNotes = (input.notes || '').trim().slice(0, 400);
   if (cleanNotes) bookingPayload.notes = cleanNotes;
